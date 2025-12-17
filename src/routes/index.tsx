@@ -3,6 +3,8 @@ import { RouterProvider } from "react-router/dom";
 import MainPage from "../pages/MainPage";
 import VotePage from "../pages/VotePage";
 import ResultPage from "../pages/ResultPage";
+import Error404 from "../pages/Error404";
+
 const router = createBrowserRouter([
     {
         path: "/",
@@ -15,6 +17,10 @@ const router = createBrowserRouter([
     {
         path: "/result/:id",
         element: <ResultPage />
+    },
+    {
+        path: "*",
+        element: <Error404 />
     }
 ])
 
