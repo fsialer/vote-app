@@ -1,0 +1,35 @@
+<policies>
+    <inbound>
+        <base />
+        <set-backend-service id="apim-generated-policy" backend-id="vote-functions-1763670485076" />
+        <cors allow-credentials="false">
+            <allowed-origins>
+                <origin>http://localhost:5173/</origin>
+            </allowed-origins>
+            <allowed-methods>
+                <method>GET</method>
+                <method>TRACE</method>
+                <method>POST</method>
+                <method>DELETE</method>
+                <method>HEAD</method>
+                <method>OPTIONS</method>
+                <method>PATCH</method>
+            </allowed-methods>
+            <allowed-headers>
+                <header>*</header>
+            </allowed-headers>
+            <expose-headers>
+                <header>*</header>
+            </expose-headers>
+        </cors>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>
