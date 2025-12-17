@@ -9,6 +9,7 @@ import PoolDetail from "../../components/PoolDetail";
 import ConfirmModal from "../../components/ConfirmModal";
 import Message from "../../components/Message";
 import SuccessModal from "../../components/SuccessModal";
+import Skeleton from "../../components/Skeleton";
 
 type PoolProps = {
     poolId: string;
@@ -26,7 +27,9 @@ const VoteSection = ({ poolId }: any) => {
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [pendingVote, setPendingVote] = useState<any>(null);
     const [showSuccess, setShowSuccess] = useState(false);
+
     const [isSending, setIsSending] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         console.log(poolId)
@@ -37,10 +40,15 @@ const VoteSection = ({ poolId }: any) => {
 
 
     const handleGetPool = async (id: string) => {
-        const resp = await poolInfo(id)
-        console.log(resp)
-        if (resp) {
-            setPool(resp)
+        setIsLoading(true);
+        try {
+            const resp = await poolInfo(id)
+            console.log(resp)
+            if (resp) {
+                setPool(resp)
+            }
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -71,6 +79,33 @@ const VoteSection = ({ poolId }: any) => {
 
     const handleViewResults = () => {
         navigate(`/result/${poolId}`)
+    }
+
+    if (isLoading) {
+        return (
+            <div className="min-h-screen py-10 px-4">
+                <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden p-8">
+                    {/* Header Skeleton */}
+                    <div className="mb-8">
+                        <Skeleton height={24} width="30%" className="mb-4" />
+                        <Skeleton height={32} width="80%" className="mb-2" />
+                        <Skeleton height={20} width="60%" />
+                    </div>
+
+                    {/* List Skeletons */}
+                    <div className="space-y-4">
+                        {[1, 2, 3].map((i) => (
+                            <Skeleton key={i} height={60} className="w-full" />
+                        ))}
+                    </div>
+
+                    {/* Button Skeleton */}
+                    <div className="flex justify-end mt-8">
+                        <Skeleton height={48} width={120} />
+                    </div>
+                </div>
+            </div>
+        )
     }
 
     return (

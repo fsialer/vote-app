@@ -3,6 +3,7 @@ import type { IOption } from "../../models/option.interface";
 import useGetPool from "../../hooks/useGetPool";
 import OptionItem from "../../components/OptionItem";
 import PoolDetail from "../../components/PoolDetail";
+import Skeleton from "../../components/Skeleton";
 
 type PoolProps = {
     poolId: string;
@@ -15,6 +16,7 @@ const ResultSection = ({ poolId }: any) => {
 
     const [pool, setPool] = useState<PoolProps>({} as PoolProps)
     const { poolInfo, errorInfo } = useGetPool();
+    const [isLoading, setIsLoading] = useState(true);
     //const ws = useWebSocket();
 
 
@@ -34,13 +36,50 @@ const ResultSection = ({ poolId }: any) => {
 
 
     const handleGetPool = async (id: string) => {
-        const resp = await poolInfo(id)
-        console.log(resp)
-        if (resp) {
-            setPool(resp)
+        setIsLoading(true);
+        try {
+            const resp = await poolInfo(id)
+            console.log(resp)
+            if (resp) {
+                setPool(resp)
+            }
+        } finally {
+            setIsLoading(false);
         }
     }
     const totalVotes = pool.options ? pool.options.reduce((acc: number, curr: IOption) => acc + (curr.votes || 0), 0) : 0;
+
+    if (isLoading) {
+        return (
+            <div>
+                <div className="min-h-screen py-10 px-4">
+                    <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden">
+                        <div className="p-8">
+                            {/* Header Skeleton */}
+                            <div className="mb-8 text-center">
+                                <Skeleton height={32} width="80%" className="mx-auto mb-4" />
+                                <Skeleton height={20} width="40%" className="mx-auto" />
+                            </div>
+
+                            {/* Result Bars Skeletons */}
+                            <div className="space-y-6">
+                                {[1, 2, 3].map((i) => (
+                                    <div key={i}>
+                                        <div className="flex justify-between mb-2">
+                                            <Skeleton height={20} width="30%" />
+                                            <Skeleton height={20} width="10%" />
+                                        </div>
+                                        <Skeleton height={24} className="w-full rounded-full" />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        )
+    }
+
     return (
         <div>
             <div className="min-h-screen py-10 px-4">
