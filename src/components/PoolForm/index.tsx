@@ -51,7 +51,7 @@ const PoolForm = ({ register, handleSubmit, onSubmit, errors, isValid, isSubmitt
 
             <div className="space-y-2">
                 <label className="block text-sm font-medium text-gray-700">Options</label>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                     <input
                         type="text"
                         value={currentOption}
