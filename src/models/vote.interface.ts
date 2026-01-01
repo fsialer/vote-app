@@ -1,4 +1,4 @@
 export interface IVote {
-    pool_id: string;
+    poll_id: string;
     option_id: string;
 }

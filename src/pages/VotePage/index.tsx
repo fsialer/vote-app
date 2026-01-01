@@ -4,9 +4,9 @@ type RouteParams = {
     id?: string; // opcional porque puede no estar
 };
 const VotePage = () => {
-    const { id: poolId } = useParams<RouteParams>(); // <-- obtiene el id si existe
+    const { id: pollId } = useParams<RouteParams>(); // <-- obtiene el id si existe
     return (
-        <VoteSection poolId={poolId} />
+        <VoteSection pollId={pollId} />
     )
 }
 

@@ -10,17 +10,20 @@ import ConfirmModal from "../../components/ConfirmModal";
 import Message from "../../components/Message";
 import SuccessModal from "../../components/SuccessModal";
 import Skeleton from "../../components/Skeleton";
+import Timer from "../../components/Timer";
+import AlertModal from "../../components/AlertModal";
 
 type PoolProps = {
-    poolId: string;
+    pollId: string;
     question: string;
     options: IOption[];
+    dateClosed: string;
 }
 
-const VoteSection = ({ poolId }: any) => {
+const VoteSection = ({ pollId }: any) => {
     const { register, handleSubmit, reset, formState: { errors, isValid, isSubmitting } } = useForm({ mode: 'onChange' })
     const { poolInfo, errorInfo } = useGetPool();
-    const [pool, setPool] = useState<PoolProps>({} as PoolProps)
+    const [poll, setPoll] = useState<PoolProps>({} as PoolProps)
     const { saveVote, error } = useVoteCreate();
     const navigate = useNavigate();
 
@@ -32,11 +35,11 @@ const VoteSection = ({ poolId }: any) => {
     const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        console.log(poolId)
-        if (poolId) {
-            handleGetPool(poolId)
+        console.log(pollId)
+        if (pollId) {
+            handleGetPool(pollId)
         }
-    }, [poolId])
+    }, [pollId])
 
 
     const handleGetPool = async (id: string) => {
@@ -45,16 +48,44 @@ const VoteSection = ({ poolId }: any) => {
             const resp = await poolInfo(id)
             console.log(resp)
             if (resp) {
-                setPool(resp)
+                setPoll(resp)
             }
         } finally {
             setIsLoading(false);
         }
     }
 
+    const [errorMessage, setErrorMessage] = useState("");
+    const [isErrorVisible, setIsErrorVisible] = useState(false);
+    const [isAlertOpen, setIsAlertOpen] = useState(false);
+
+    useEffect(() => {
+        if (errorInfo) {
+            setErrorMessage(errorInfo.message);
+            setIsErrorVisible(true);
+        }
+    }, [errorInfo]);
+
+    useEffect(() => {
+        if (error) {
+            setErrorMessage(error.message);
+            setIsErrorVisible(true);
+        }
+    }, [error]);
+
     const handleFormSubmit = (data: any) => {
+        const now = new Date().getTime();
+        const dateString = poll.dateClosed.endsWith("Z") ? poll.dateClosed : `${poll.dateClosed}Z`;
+        const end = new Date(dateString).getTime();
+        console.log("dateClosed" + new Date(dateString))
+        console.log("hoy" + new Date())
+        if (now > end) {
+            setIsAlertOpen(true);
+            return;
+        }
+
         setPendingVote({
-            pool_id: poolId,
+            poll_id: pollId,
             option_id: data.selectedOption
         });
         setIsConfirmOpen(true);
@@ -64,26 +95,34 @@ const VoteSection = ({ poolId }: any) => {
         if (pendingVote) {
             setIsSending(true);
             try {
-                await saveVote(pendingVote);
-                setIsSending(false);
-                setIsConfirmOpen(false);
-                setPendingVote(null);
-                reset();
-                setShowSuccess(true);
+                const result = await saveVote(pendingVote);
+                if (result) {
+                    setIsConfirmOpen(false);
+                    setPendingVote(null);
+                    reset();
+                    setShowSuccess(true);
+                }
             } catch (error) {
                 console.error(error);
+                // Error is handled by the hook's error state which triggers the useEffect
+            } finally {
                 setIsSending(false);
             }
         }
     }
 
     const handleViewResults = () => {
-        navigate(`/result/${poolId}`)
+        navigate(`/result/${pollId}`)
     }
 
     if (isLoading) {
         return (
             <div className="min-h-screen py-10 px-4">
+                {/* Timer Skeleton */}
+                <div className="mb-6 max-w-3xl mx-auto">
+                    <Skeleton height={80} width="100%" className="rounded-xl" />
+                </div>
+
                 <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden p-8">
                     {/* Header Skeleton */}
                     <div className="mb-8">
@@ -110,8 +149,9 @@ const VoteSection = ({ poolId }: any) => {
 
     return (
         <div className="min-h-screen py-10 px-4">
+            <Timer pool={poll} />
             <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden">
-                <PoolDetail pool={pool} />
+                <PoolDetail pool={poll} />
                 <VoteForm
                     register={register}
                     handleSubmit={handleSubmit}
@@ -119,7 +159,7 @@ const VoteSection = ({ poolId }: any) => {
                     errors={errors}
                     isValid={isValid}
                     isSubmitting={isSubmitting}
-                    pool={pool}
+                    pool={poll}
                 />
             </div>
 
@@ -139,10 +179,18 @@ const VoteSection = ({ poolId }: any) => {
                 message="Vote submitted successfully!"
             />
 
+            <AlertModal
+                isOpen={isAlertOpen}
+                onClose={() => setIsAlertOpen(false)}
+                title="Voting Ended"
+                message="The voting time limit has expired"
+            />
+
             <Message
-                message="Vote submitted successfully!"
-                isVisible={false} // Disable old message for now
-                onClose={() => setShowSuccess(false)}
+                message={errorMessage}
+                isVisible={isErrorVisible}
+                onClose={() => setIsErrorVisible(false)}
+                isError={true}
             />
         </div>
     )

@@ -17,7 +17,7 @@ const PoolForm = ({ register, handleSubmit, onSubmit, errors, isValid, isSubmitt
         setOptionError("")
     }
 
-    const handleLocalSubmit = (data: IPool) => {
+    const handleLocalSubmit = async (data: IPool) => {
         if (options.length < 2) {
             setOptionError("You must add at least 2 options")
             return
@@ -28,7 +28,7 @@ const PoolForm = ({ register, handleSubmit, onSubmit, errors, isValid, isSubmitt
         }
         setOptions([])
         setCurrentOption("")
-        onSubmit(finalData)
+        await onSubmit(finalData)
     }
 
     const handleDeleteOption = (index: any) => {

@@ -4,11 +4,15 @@ import useGetPool from "../../hooks/useGetPool";
 import OptionItem from "../../components/OptionItem";
 import PoolDetail from "../../components/PoolDetail";
 import Skeleton from "../../components/Skeleton";
+import Timer from "../../components/Timer";
+import useTotalVotes from "../../hooks/useTotalVotes";
+import useWebSocket from "../../hooks/useWebSocket";
 
 type PoolProps = {
     poolId: string;
     question: string;
     active?: boolean;
+    dateClosed: string;
     options: IOption[];
 }
 
@@ -17,31 +21,57 @@ const ResultSection = ({ poolId }: any) => {
     const [pool, setPool] = useState<PoolProps>({} as PoolProps)
     const { poolInfo, errorInfo } = useGetPool();
     const [isLoading, setIsLoading] = useState(true);
-    //const ws = useWebSocket();
-
-
-
+    const { quantityVotes, error } = useTotalVotes();
     useEffect(() => {
-        console.log(poolId)
+        console.log(poolId);
         if (poolId) {
-            handleGetPool(poolId)
-            // if (pool.active) {
-            //     ws.onmessage = e => {
-            //         console.log("RESULTADOS:", JSON.parse(e.data));
-            //     };
-            // }
+            fetchData(poolId);
+            const ws = useWebSocket(poolId);
 
+            ws.onmessage = (e) => {
+                const data = JSON.parse(e.data);
+                console.log("RESULTADOS:", data);
+                setPool((prev) => {
+                    if (!prev.options) return prev;
+                    const newOptions = prev.options.map((option) => {
+                        const newVote = Array.isArray(data)
+                            ? data.find((d: any) => d.optionId === option.optionId)
+                            : null;
+
+                        return {
+                            ...option,
+                            votes: newVote ? newVote.votes : option.votes,
+                        };
+                    });
+                    return { ...prev, options: newOptions };
+                });
+            };
+
+            return () => {
+                ws.close();
+            };
         }
-    }, [poolId])
+    }, [poolId]);
 
-
-    const handleGetPool = async (id: string) => {
+    const fetchData = async (id: string) => {
         setIsLoading(true);
         try {
-            const resp = await poolInfo(id)
-            console.log(resp)
-            if (resp) {
-                setPool(resp)
+            const [poolData, votesData] = await Promise.all([
+                poolInfo(id),
+                quantityVotes()
+            ])
+
+            if (poolData) {
+                if (votesData) {
+                    poolData.options = poolData.options?.map((opt: IOption) => {
+                        const vote = (votesData as any[]).find((v: { optionId: string; votes: number }) => v.optionId === opt.optionId);
+                        return {
+                            ...opt,
+                            votes: vote ? vote.votes : (opt.votes || 0)
+                        }
+                    })
+                }
+                setPool(poolData)
             }
         } finally {
             setIsLoading(false);
@@ -53,6 +83,9 @@ const ResultSection = ({ poolId }: any) => {
         return (
             <div>
                 <div className="min-h-screen py-10 px-4">
+                    <div className="mb-6 max-w-3xl mx-auto">
+                        <Skeleton height={80} width="100%" className="rounded-xl" />
+                    </div>
                     <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden">
                         <div className="p-8">
                             {/* Header Skeleton */}
@@ -83,6 +116,7 @@ const ResultSection = ({ poolId }: any) => {
     return (
         <div>
             <div className="min-h-screen py-10 px-4">
+                <Timer pool={pool} />
                 <div className="max-w-3xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden">
                     <PoolDetail pool={pool} totalVotes={totalVotes} />
                     <div className="p-8">

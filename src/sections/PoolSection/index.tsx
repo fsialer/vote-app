@@ -1,21 +1,33 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PoolForm from "../../components/PoolForm"
 import usePoolCreate from "../../hooks/usePoolCreate";
 import type { IPool } from "../../models/pool.interface";
 import { useForm } from "react-hook-form";
 import ShareUrlModal from "../../components/ShareUrlModal";
+import Message from "../../components/Message";
+import LoadingModal from "../../components/LoadingModal";
 
 const PoolSection = () => {
     const { register, handleSubmit, reset, formState: { errors, isValid, isSubmitting } } = useForm({ mode: "onChange" });
     const [poolUrl, setPoolUrl] = useState<string>("")
     const { savePool, error } = usePoolCreate();
 
+    const [errorMessage, setErrorMessage] = useState("");
+    const [isErrorVisible, setIsErrorVisible] = useState(false);
+
+    useEffect(() => {
+        if (error) {
+            setErrorMessage(error.message);
+            setIsErrorVisible(true);
+        }
+    }, [error]);
+
     const handleFormSubmit = async (data: IPool) => {
 
         const resp = await savePool(data);
         if (!resp) return; // Salimos si hubo error
-        if (resp.poolId) {
-            setPoolUrl(window.location.origin + "/pool/" + resp.poolId)
+        if (resp.pollId) {
+            setPoolUrl(window.location.origin + "/pool/" + resp.pollId)
             reset();
         }
     }
@@ -38,14 +50,20 @@ const PoolSection = () => {
                 </div>
             </div>
 
-            {error && (<div className="w-full max-w-3xl px-4 sm:px-6 lg:px-8 py-8 bg-white rounded-2xl shadow-xl border border-gray-100">
-                <p className="bg-gray-200 w-full px-4 py-6 rounded-xl text-red-500">Ups there was an error. {error.message}</p></div>)}
-
             <ShareUrlModal
                 isOpen={!!poolUrl}
                 onClose={() => setPoolUrl("")}
                 url={poolUrl}
             />
+
+            <Message
+                message={errorMessage}
+                isVisible={isErrorVisible}
+                onClose={() => setIsErrorVisible(false)}
+                isError={true}
+            />
+
+            <LoadingModal isOpen={isSubmitting} />
 
         </div>
     </section >

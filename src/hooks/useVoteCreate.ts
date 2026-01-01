@@ -20,16 +20,16 @@ const useVoteCreate = () => {
                 method: 'POST',
                 body: JSON.stringify(vote)
             });
-            const voteSaved = await response.json()
+            //const voteSaved = await response.json()
             console.log(response)
-            console.log(voteSaved)
+            //console.log(voteSaved)
             if (!response.ok) {
-                setError(new Error(`Ups there an error. ${voteSaved.message}`))
+                setError(new Error(`Ups there an error.`))
             } else {
                 setError(null)
             }
+            return true;
 
-            return voteSaved;
         } catch (error) {
             if (error instanceof Error) {
                 setError(error);
